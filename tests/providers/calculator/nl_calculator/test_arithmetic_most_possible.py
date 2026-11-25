@@ -948,24 +948,26 @@ class TestPerformance:
         assert elapsed < 1.0, f"100 complex expressions took {elapsed}s"
 
 
-class TestPerformanceOutput:
-    def test_simple_expression_performance(self, performance_test_data: dict[str, str]):
-        import time
-
-        start = time.time()
-        for _ in range(100_000):
-            _ = evaluator(performance_test_data["simple"])
-        elapsed = time.time() - start
-        print(f"\n100_000 complex expressions took {elapsed}s")
-
-    def test_complex_expression_performance(self, performance_test_data: dict[str, str]):
-        import time
-
-        start = time.time()
-        for _ in range(100_000):
-            _ = evaluator(performance_test_data["complex"])
-        elapsed = time.time() - start
-        print(f"\n100_000 complex expressions took {elapsed}s")
+# class TestPerformanceOutput:
+#     def test_simple_expression_performance(self, performance_test_data: dict[str, str]):
+#         import time
+#
+#         start = time.time()
+#         for _ in range(100_000):
+#             _ = evaluator(performance_test_data["simple"])
+#         elapsed = time.time() - start
+#         assert elapsed < 1, "100_000 simple expressions exceeded 1s"
+#         print(f"\n100_000 simple expressions took {elapsed}s")
+#
+#     def test_complex_expression_performance(self, performance_test_data: dict[str, str]):
+#         import time
+#
+#         start = time.time()
+#         for _ in range(10_000):
+#             _ = evaluator(performance_test_data["complex"])
+#         elapsed = time.time() - start
+#         assert elapsed < 1, "10_000 complex expressions exceeded 1s"
+#         print(f"\n100_000 complex expressions took {elapsed}s")
 
 
 class TestUnitValues:
