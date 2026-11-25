@@ -200,8 +200,8 @@ class QueryBox(QLineEdit):
             with QPainter(self) as p:
                 cr = self.contentsRect()
                 fm = p.fontMetrics()
-                x = cr.left() + fm.size(0, self.text()).width() + 6  # Not sure about this 6
-                mid_y = cr.height() // 2
-                y = mid_y + fm.ascent()
+                # 2 to x and 1 to y added below to match with Qt's hard internal coded gutter
+                x = cr.left() + 2 + fm.horizontalAdvance(self.displayText())
+                y = cr.top() + (cr.height() - fm.height() + 1) // 2 + fm.ascent()
                 p.setPen(self.palette().placeholderText().color())
                 p.drawText(x, y, self._suggestion_render_text)
