@@ -83,6 +83,7 @@ def ui() -> None:
     from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
     import assets
+    from arg_parser import args
     from platform_specific.hotkeys import HotkeyListener
     from ui import MainWindow
     from updater import Updater
@@ -92,7 +93,8 @@ def ui() -> None:
     app = QApplication(sys.argv)
 
     window = MainWindow()
-    window.show()
+    if not args.hidden:
+        window.show()
 
     tray = QSystemTrayIcon(
         QIcon(assets.APP_ICON_PNG.as_posix()), window, toolTip=constants.APPLICATION_NAME.title()

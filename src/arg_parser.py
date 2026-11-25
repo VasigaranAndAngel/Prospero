@@ -12,6 +12,7 @@ if TYPE_CHECKING:
         cli: bool
         debug: bool
         offline: bool
+        hidden: bool
         schtasks_handler: list[str] | None
         config: list[Path] | None
         theme: list[Path] | None
@@ -27,6 +28,7 @@ _ = _parser.add_argument("-c", "--config", type=Path, nargs=1, help="Set config 
 _ = _parser.add_argument("-d", "--debug", action="store_true", help="Set log level to debug.")
 _ = _parser.add_argument("--cli", action="store_true", help="Start in cli mode.")
 _ = _parser.add_argument("--theme", type=Path, nargs=1, help="Theme file for both dark and light.")
+_ = _parser.add_argument("--hidden", action="store_true", help="Start with no window spawn.")
 _ = _parser.add_argument("--dark-theme", type=Path, nargs=1, help="Set dark theme file.")
 _ = _parser.add_argument("--light-theme", type=Path, nargs=1, help="Set light theme file.")
 _ = _parser.add_argument("--offline", action="store_true", help="Never connects to internet.")

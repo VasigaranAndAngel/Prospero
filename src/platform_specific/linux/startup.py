@@ -45,7 +45,7 @@ def _entry_contents() -> str:
         "Type=Application\n"
         f"Name={APPLICATION_NAME.title()}\n"
         f"Comment=Start {APPLICATION_NAME.title()} at login\n"
-        f"Exec={exec_line}\n"
+        f"Exec={exec_line} --hidden\n"
         "Terminal=false\n"
         "X-GNOME-Autostart-enabled=true\n"
     )

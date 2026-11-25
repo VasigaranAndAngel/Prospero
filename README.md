@@ -117,6 +117,7 @@ prospero [options]
 | `-c`, `--config <path>`         | Use a specific config file *Not implemented yet*                      |
 | `-d`, `--debug`                 | Enable debug logging and the debug provider                           |
 | `--cli`                         | Run in the terminal instead of the window *for the one who need this* |
+| `--hidden`                      | Start without showing the window (used by startup entries)            |
 | `--theme <path>`                | Use one theme file for both dark and light                            |
 | `--dark-theme <path>`           | Set the dark theme file                                               |
 | `--light-theme <path>`          | Set the light theme file                                              |

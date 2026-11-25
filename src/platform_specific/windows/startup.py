@@ -7,9 +7,11 @@ scheduled task that launches Prospero at user logon.
 
 # NOTE: Avoid importing too much since this will be imported on --schtasks-handler mode.
 import atexit
+import base64
 import logging
 import sys
 from collections.abc import Callable, Sequence
+from pathlib import Path
 from typing import TYPE_CHECKING, TypeVar
 
 from constants import APPLICATION_PATH, RUNNING_AS_ADMIN
@@ -38,21 +40,40 @@ def _run(args: Sequence[str]):
     return success, output.strip()
 
 
-def _stable_entry_point() -> tuple[str, str]:
-    """Return the command and working directory used at logon.
+def _source_entry() -> Path:
+    """Absolute path of the source-tree entry point.
+
+    ``src/platform_specific/windows/startup.py`` -> parents[2] is the ``src`` directory.
+    """
+    return Path(__file__).resolve().parents[2] / "main.py"
+
+
+def _ps_quote(value: str) -> str:
+    """Quote a value for a PowerShell single-quoted string."""
+    return "'" + value.replace("'", "''") + "'"
+
+
+def _stable_entry_point() -> tuple[str, str, str]:
+    """Return the executable, arguments and working directory used at logon.
 
     Shortcuts and scheduled tasks must point at the stable launcher, never at a versioned
-    executable, otherwise an update would leave them pointing at a deleted version.
+    executable, otherwise an update would leave them pointing at a deleted version. In a
+    source checkout there is no launcher, so use the current interpreter with an absolute
+    path to ``src/main.py``.
     """
     launcher = launcher_path()
-    if getattr(sys, "frozen", False) and launcher.is_file():
-        return str(launcher), str(launcher.parent)
-    return str(APPLICATION_PATH), str(APPLICATION_PATH.parent)
+    if getattr(sys, "frozen", False):
+        if launcher.is_file():
+            return str(launcher), "--hidden", str(launcher.parent)
+        return str(APPLICATION_PATH), "--hidden", str(APPLICATION_PATH.parent)
+
+    entry = _source_entry()
+    return sys.executable, f'"{entry}" --hidden', str(entry.parent)
 
 
 def _add_task():
     """Create a scheduled task to run at logon for the current user. Returns True if success."""
-    executable, working_directory = _stable_entry_point()
+    executable, arguments, working_directory = _stable_entry_point()
     # fmt: off
     # args = [
     #     "schtasks.exe", "/Create",
@@ -63,19 +84,25 @@ def _add_task():
     # ]
     # fmt: on
     script = [
-        f'$action = New-ScheduledTaskAction -Execute "{executable}" -WorkingDirectory "{working_directory}"',
+        "$action = New-ScheduledTaskAction "
+        + f"-Execute {_ps_quote(executable)} "
+        + f"-Argument {_ps_quote(arguments)} "
+        + f"-WorkingDirectory {_ps_quote(working_directory)}",
         "$trigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME",
         "$setting = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries",
-        f'Register-ScheduledTask -TaskName "{_TASK_NAME}" -Action $action -Settings $setting -Trigger $trigger',
+        f"Register-ScheduledTask -TaskName {_ps_quote(_TASK_NAME)} "
+        + "-Action $action -Settings $setting -Trigger $trigger",
     ]
+    ps_script = "; ".join(script)
+    encoded = base64.b64encode(ps_script.encode("utf-16le")).decode("ascii")
     # fmt: off
     command = [
         "powershell.exe", "-NonInteractive", "-NoProfile",
         "-WindowStyle", "Hidden",
-        "-Command", "; ".join(script),
+        "-EncodedCommand", encoded,
     ]
     # fmt: on
-    logger.debug(f"Executing powershell command: {command}")
+    logger.debug(f"Executing powershell script: {ps_script}")
     success, output = _run(command)
     if success:
         logger.debug(f"Task '{_TASK_NAME}' created to run at logon.")
@@ -170,13 +197,13 @@ def launch_elevated_handler():
 
     authkey = secrets.token_hex(16)
     port = _get_free_port()  # pyright: ignore[reportAny]
-    params = ""
 
     if getattr(sys, "frozen", False):
         exe_path = str(APPLICATION_PATH)
+        params = ""
     else:
         exe_path = sys.executable
-        params += " src/main.py "
+        params = f'"{_source_entry()}" '
 
     params += f"--schtasks-handler {authkey} {port}"
 

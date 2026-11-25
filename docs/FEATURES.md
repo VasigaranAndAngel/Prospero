@@ -178,7 +178,7 @@ Type `Add Prospero to Scheduled Tasks` and press Enter. To undo it, use `Remove 
 <details>
 <summary><b>Developer notes</b></summary>
 
-On Windows this is handled by `src/helpers/windows_task_schedule_handler.py`, which registers a logon task. On Linux it is handled by `src/helpers/linux_autostart.py`, which writes an XDG autostart entry to `~/.config/autostart/Prospero.desktop`. `src/helpers/__init__.py` picks the right module for the platform, and the commands live in the command provider.
+On Windows this is handled by `src/platform_specific/windows/startup.py`, which registers a logon task. On Linux it is handled by `src/platform_specific/linux/startup.py`, which writes an XDG autostart entry to `~/.config/autostart/Prospero.desktop`. `src/platform_specific/startup.py` picks the right module for the platform, and the commands live in the command provider. Both startup entries pass `--hidden`, so Prospero starts in the tray and shows its window only when the hotkey or tray icon is used.
 </details>
 </details>
 
@@ -852,7 +852,7 @@ Type `Add Prospero to Scheduled Tasks` or `Remove Prospero from Scheduled Tasks`
 <details>
 <summary><b>Developer notes</b></summary>
 
-Uses `src/helpers/windows_task_schedule_handler.py` on Windows and `src/helpers/linux_autostart.py` (XDG autostart) on Linux. `src/helpers/__init__.py` selects the one for the platform.
+Uses `src/platform_specific/windows/startup.py` on Windows and `src/platform_specific/linux/startup.py` (XDG autostart) on Linux. `src/platform_specific/startup.py` selects the one for the platform. Both pass `--hidden` so startup does not spawn a window.
 </details>
 </details>
 
@@ -1816,6 +1816,7 @@ prospero [options]
 -c, --config <path>      use a specific config file
 -d, --debug              enable debug logging and the debug provider
 --cli                    run in the terminal instead of the window
+--hidden                 start with no window (used by autostart)
 --theme <path>           use one theme file for dark and light
 --dark-theme <path>      set the dark theme file
 --light-theme <path>     set the light theme file
