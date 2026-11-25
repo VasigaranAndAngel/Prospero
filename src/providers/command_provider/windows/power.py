@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 import logging
-import subprocess
 
 from platform_specific import CREATE_NO_WINDOW
+from utils.process import popen
 
 logger = logging.getLogger(__name__)
 
 
 def _popen(args: list[str]) -> None:
-    _ = subprocess.Popen(args, creationflags=CREATE_NO_WINDOW)
+    _ = popen(args, creationflags=CREATE_NO_WINDOW)
 
 
 def shutdown(force: bool = True) -> None:

@@ -5,7 +5,6 @@ from __future__ import annotations
 import fnmatch
 import json
 import logging
-import subprocess
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -13,6 +12,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from data_objects import IconLoadMethod, LoadMethod
+from utils.process import run
 
 from .._types import AppDetail, Launch
 from ._lnk_parser import LnkDetail, parse_lnk
@@ -49,7 +49,7 @@ class ShortcutTarget:
 
 
 def _run_ps(command: str) -> str:
-    result = subprocess.run(
+    result = run(
         ["powershell", "-NoProfile", "-NonInteractive", "-Command", command],
         capture_output=True,
         text=True,

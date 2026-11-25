@@ -4,32 +4,90 @@ from __future__ import annotations
 
 import os
 import sys
+from pathlib import Path
 
 _PYI_PREFIXES = ("_PYI_", "PYINSTALLER_")
+_LAUNCHER_ENV_KEYS = frozenset(
+    {
+        # PyInstaller's PySide6 runtime hook points Qt at Prospero's bundled plugins/QML modules.
+        "QT_PLUGIN_PATH",
+        "QML2_IMPORT_PATH",
+        # Prospero sets this for its own window positioning; children must pick their own platform.
+        "QT_QPA_PLATFORM",
+        "LD_LIBRARY_PATH_ORIG",
+        "DYLD_LIBRARY_PATH_ORIG",
+    }
+)
+
+
+def _bundle_roots() -> tuple[Path, ...]:
+    """Directories belonging to a frozen Prospero installation, if identifiable."""
+    roots: list[Path] = []
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        roots.append(Path(meipass).resolve())
+    if getattr(sys, "frozen", False):
+        roots.append(Path(sys.executable).resolve().parent)
+    return tuple(roots)
+
+
+def _without_bundle_paths(value: str, roots: tuple[Path, ...]) -> str | None:
+    """Drop search-path entries that point inside a Prospero bundle."""
+    entries = value.split(os.pathsep)
+    if not roots:
+        return value or None
+
+    kept: list[str] = []
+    for entry in entries:
+        if not entry:
+            kept.append(entry)
+            continue
+        try:
+            resolved = Path(entry).resolve()
+        except OSError:
+            kept.append(entry)
+            continue
+        if any(resolved == root or root in resolved.parents for root in roots):
+            continue
+        kept.append(entry)
+    return os.pathsep.join(kept) or None
 
 
 def child_environment() -> dict[str, str]:
-    """Return a clean environment for applications launched by Prospero.
+    """Return the environment a child would get if started by the desktop session.
 
-    PyInstaller's bootloader prepends the bundle directory to ``LD_LIBRARY_PATH`` and saves the
-    original value in ``LD_LIBRARY_PATH_ORIG``. It also injects ``_PYI_*`` variables. Passing that
-    environment to other apps makes them load Prospero's bundled shared libraries, which can break
-    them (for example, ``kde-open`` fails on a Qt version mismatch and ``xdg-open`` then exits 4).
+    Launcher-owned variables are removed in *both* source and frozen runs. Frozen builds inherit
+    PyInstaller's library paths, its ``_PYI_*`` bookkeeping and the PySide6 runtime hook's Qt plugin
+    paths; Prospero itself sets ``QT_QPA_PLATFORM`` on Wayland sessions. Passing any of those to
+    another application can make it load Prospero's bundled Qt libraries, which breaks unrelated
+    Qt apps (for example ``kde-open`` fails and ``xdg-open`` then exits 4, and Obsidian aborts in
+    Qt's platform plugin initialization).
 
-    Outside a frozen build the current environment is returned unchanged.
+    Everything else - session, user and desktop variables - is preserved unchanged.
     """
     env = dict(os.environ)
-    if not getattr(sys, "frozen", False):
-        return env
+    roots = _bundle_roots()
 
-    original = env.pop("LD_LIBRARY_PATH_ORIG", None)
-    if original:
-        env["LD_LIBRARY_PATH"] = original
-    else:
-        _ = env.pop("LD_LIBRARY_PATH", None)
+    for key in ("LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH"):
+        original = env.pop(f"{key}_ORIG", None)
+        value = original if original else env.get(key)
+        if value is None:
+            continue
+        cleaned = _without_bundle_paths(value, roots)
+        if cleaned is None:
+            _ = env.pop(key, None)
+        else:
+            env[key] = cleaned
+
+    if "PATH" in env:
+        cleaned = _without_bundle_paths(env["PATH"], roots)
+        if cleaned is None:
+            _ = env.pop("PATH")
+        else:
+            env["PATH"] = cleaned
 
     for key in tuple(env):
-        if key.startswith(_PYI_PREFIXES):
+        if key in _LAUNCHER_ENV_KEYS or key.startswith(_PYI_PREFIXES):
             del env[key]
 
     return env

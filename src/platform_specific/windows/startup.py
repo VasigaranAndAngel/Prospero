@@ -1,7 +1,7 @@
 """
 ## Prospero Startup-at-Logon Task Scheduler Handler
 
-Uses `powershell.exe` to add and Windows `schtasks` via subprocess.run to remove, and query a
+Uses `powershell.exe` to add and Windows `schtasks` via `utils.process.run` to remove, and query a
 scheduled task that launches Prospero at user logon.
 """
 
@@ -26,9 +26,9 @@ _TASK_NAME = "Prospero Startup"
 # region Runs from process with --schtasks-handler mode.
 def _run(args: Sequence[str]):
     """Run a schtasks command and return (success, output)."""
-    import subprocess
+    from utils.process import run
 
-    result = subprocess.run(
+    result = run(
         args,
         capture_output=True,
         text=True,

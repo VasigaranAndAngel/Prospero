@@ -2,56 +2,37 @@
 
 from __future__ import annotations
 
-import os
 import sys
 from unittest.mock import patch
 
 from providers.application_provider._types import Launch
-from utils.env import child_environment
 
 
-def test_child_environment_unchanged_when_not_frozen(monkeypatch):
-    monkeypatch.delattr(sys, "frozen", raising=False)
-    monkeypatch.setenv("LD_LIBRARY_PATH", "/some/user/path")
-
-    assert child_environment() == dict(os.environ)
-
-
-def test_child_environment_restores_original_library_path(monkeypatch):
+def test_launch_uses_clean_environment(monkeypatch) -> None:
     monkeypatch.setattr(sys, "frozen", True, raising=False)
-    monkeypatch.setenv("LD_LIBRARY_PATH", "/opt/prospero/_internal")
-    monkeypatch.setenv("LD_LIBRARY_PATH_ORIG", "/usr/lib")
-    monkeypatch.setenv("_PYI_ARCHIVE_FILE", "/opt/prospero/Prospero")
-    monkeypatch.setenv("_PYI_APPLICATION_HOME_DIR", "/opt/prospero/_internal")
-    monkeypatch.setenv("PYINSTALLER_RESET_ENVIRONMENT", "0")
+    monkeypatch.setattr(sys, "_MEIPASS", "/opt/prospero/_internal", raising=False)
+    monkeypatch.delenv("QT_QPA_PLATFORM", raising=False)
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/opt/prospero/_internal:/usr/lib")
+    monkeypatch.setenv("QT_PLUGIN_PATH", "/opt/prospero/_internal/PySide6/Qt/plugins")
     monkeypatch.setenv("KEEP_ME", "yes")
 
-    env = child_environment()
-
-    assert env["LD_LIBRARY_PATH"] == "/usr/lib"
-    assert env["KEEP_ME"] == "yes"
-    assert "LD_LIBRARY_PATH_ORIG" not in env
-    assert not any(key.startswith(("_PYI_", "PYINSTALLER_")) for key in env)
-
-
-def test_child_environment_drops_library_path_without_original(monkeypatch):
-    monkeypatch.setattr(sys, "frozen", True, raising=False)
-    monkeypatch.delenv("LD_LIBRARY_PATH_ORIG", raising=False)
-    monkeypatch.setenv("LD_LIBRARY_PATH", "/opt/prospero/_internal")
-
-    assert "LD_LIBRARY_PATH" not in child_environment()
-
-
-def test_launch_passes_clean_environment(monkeypatch):
-    monkeypatch.setattr(sys, "frozen", True, raising=False)
-    monkeypatch.setenv("LD_LIBRARY_PATH", "/opt/prospero/_internal")
-    monkeypatch.setenv("LD_LIBRARY_PATH_ORIG", "/usr/lib")
-    monkeypatch.setenv("_PYI_ARCHIVE_FILE", "/opt/prospero/Prospero")
-
-    with patch("providers.application_provider._types.subprocess.Popen") as popen:
+    with patch("utils.process.subprocess.Popen") as popen:
         Launch(["/usr/bin/true"])()
 
     env = popen.call_args.kwargs["env"]
+    assert popen.call_args.kwargs["shell"] is False
     assert env["LD_LIBRARY_PATH"] == "/usr/lib"
-    assert "LD_LIBRARY_PATH_ORIG" not in env
-    assert not any(key.startswith("_PYI_") for key in env)
+    assert env["KEEP_ME"] == "yes"
+    assert "QT_PLUGIN_PATH" not in env
+    assert "QT_QPA_PLATFORM" not in env
+
+
+def test_launch_shell_command_uses_clean_environment(monkeypatch) -> None:
+    monkeypatch.delattr(sys, "frozen", raising=False)
+    monkeypatch.delenv("QT_QPA_PLATFORM", raising=False)
+
+    with patch("utils.process.subprocess.Popen") as popen:
+        Launch('start "" /usr/bin/true', shell=True)()
+
+    assert popen.call_args.kwargs["shell"] is True
+    assert "QT_QPA_PLATFORM" not in popen.call_args.kwargs["env"]

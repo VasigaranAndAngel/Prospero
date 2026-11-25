@@ -19,6 +19,7 @@ from platform_specific.paths import (
     versions_dir,
     write_text_atomic,
 )
+from utils.process import popen
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +68,7 @@ def restart_app() -> bool:
 
     command = [str(launcher), "--wait-pid", str(os.getpid()), *sys.argv[1:]]
     logger.debug("Restarting through %s", command)
-    _ = subprocess.Popen(
+    _ = popen(
         command,
         cwd=str(install_root()),
         stdin=subprocess.DEVNULL,
@@ -86,16 +87,9 @@ def cleanup_old_versions() -> None:
         return
 
     def installed(version: str | None) -> bool:
-        return bool(
-            version
-            and (version_dir(version) / "Prospero" / APP_EXECUTABLE_NAME).is_file()
-        )
+        return bool(version and (version_dir(version) / "Prospero" / APP_EXECUTABLE_NAME).is_file())
 
-    keep = {
-        version
-        for version in (current_version(), running_version())
-        if installed(version)
-    }
+    keep = {version for version in (current_version(), running_version()) if installed(version)}
     try:
         previous = previous_version_file().read_text(encoding="utf-8").strip()
     except (OSError, UnicodeError):

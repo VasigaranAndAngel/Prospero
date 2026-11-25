@@ -88,9 +88,9 @@ def ui() -> None:
     from ui import MainWindow
     from updater import Updater
 
-    configure_qt_platform()
+    qt_args = configure_qt_platform()
 
-    app = QApplication(sys.argv)
+    app = QApplication([*sys.argv, *qt_args])
 
     window = MainWindow()
     if not args.hidden:

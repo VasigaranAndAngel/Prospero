@@ -20,6 +20,7 @@ from platform_specific.paths import (
     versions_dir,
     write_text_atomic,
 )
+from utils.process import popen
 
 logger = logging.getLogger(__name__)
 
@@ -68,7 +69,7 @@ def restart_app() -> bool:
 
     script = 'while kill -0 "$1" 2>/dev/null; do sleep 0.1; done; shift; exec "$@"'
     logger.debug("Restarting through %s", command)
-    _ = subprocess.Popen(
+    _ = popen(
         [
             "/bin/sh",
             "-c",
@@ -89,17 +90,11 @@ def restart_app() -> bool:
 
 def cleanup_old_versions() -> None:
     """Remove staging directories and versions other than current/previous."""
-    def installed(version: str | None) -> bool:
-        return bool(
-            version
-            and (version_dir(version) / "Prospero" / APP_EXECUTABLE_NAME).is_file()
-        )
 
-    keep = {
-        version
-        for version in (current_version(), running_version())
-        if installed(version)
-    }
+    def installed(version: str | None) -> bool:
+        return bool(version and (version_dir(version) / "Prospero" / APP_EXECUTABLE_NAME).is_file())
+
+    keep = {version for version in (current_version(), running_version()) if installed(version)}
     try:
         previous = previous_version_file().read_text(encoding="utf-8").strip()
     except (OSError, UnicodeError):

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Literal
 
 from data_objects import IconLoadMethod
-from utils.env import child_environment
+from utils.process import popen
 
 
 @dataclass(frozen=True)
@@ -34,9 +34,8 @@ class Launch:
         else:
             return
 
-        _ = subprocess.Popen(
+        _ = popen(
             args=cmd,
-            env=child_environment(),
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             shell=isinstance(cmd, str),

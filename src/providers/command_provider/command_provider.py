@@ -10,6 +10,7 @@ from constants import APPLICATION_NAME, VERSION
 from fuzzy_finder import BaseChoice, IncrementalMatcher
 from platform_specific import CREATE_NO_WINDOW, startup
 from shared_ui_elements import BaseResultBoxWidget
+from utils.process import run
 
 from .._base_provider import BaseProvider
 from ..base_result import (
@@ -72,7 +73,7 @@ class Command:
             logger.debug(f"Executing {self}")
             self.command()
         if self.command_type == "shell" and isinstance(self.command, str):
-            res = subprocess.run(
+            res = run(
                 self.command,
                 creationflags=CREATE_NO_WINDOW,
                 stdout=subprocess.DEVNULL,
