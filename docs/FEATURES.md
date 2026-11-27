@@ -280,7 +280,7 @@ No user-facing action; it is an internal cleanup that makes results and matching
 <details>
 <summary><b>Developer notes</b></summary>
 
-`BaseResult` doubles as a fuzzy choice (it has `text`, `score`, and `highlighted_indexes`). Providers build results once and hand them straight to the matcher.
+`BaseResult` doubles as a fuzzy choice: providers fill `search_targets` with every string worth searching (name, description, path), and the matcher writes `score` plus `matched` — one `(target_index, score, positions)` entry per successful target, best first. `text` remains the displayed label.
 </details>
 </details>
 
@@ -686,7 +686,7 @@ Planned. Would let you find an app by where it lives, optionally without the Sta
 <details>
 <summary><b>Developer notes</b></summary>
 
-Would add the `.lnk` path (and possibly its target path) to the fuzzy-matching text.
+`search_targets` is already a tuple; this would add the `.lnk` path (and possibly its target path) to a result's search targets.
 </details>
 </details>
 
@@ -2019,7 +2019,7 @@ Automatic.
 <details>
 <summary><b>Developer notes</b></summary>
 
-`IncrementalMatcher` in `src/fuzzy_finder.py`.
+`IncrementalMatcher` in `src/fuzzy_finder.py`. It scores every entry of a choice's `search_targets`, records all hits in `matched` (best first), and only rescans previous survivors when a query grows.
 </details>
 </details>
 

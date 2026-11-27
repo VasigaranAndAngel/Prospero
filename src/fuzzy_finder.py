@@ -6,6 +6,10 @@ as fzf's "V2" algorithm and VS Code's fuzzyScore). This is NOT edit-distance
     "Can every character of the query be found, in order, somewhere in the
     target string?" — and if so, what's the *best-scoring* way to place them?
 
+Each choice exposes several search targets (name, aliases, path, tags, ...).
+Every target is scored independently; all hits are kept, ordered best-first,
+so the first one is the one to highlight.
+
 Scoring rewards:
   - matches right at word boundaries (after space/-/_/ or camelCase, e.g.
     "dhc" hitting the D, H, C in "Disable Headphone Configs")
@@ -42,9 +46,14 @@ NEG_INF = float("-inf")
 
 
 class BaseChoice(Protocol):
-    text: str
+    search_targets: tuple[str, ...]
     score: int
-    highlighted_indexes: list[int]
+    matched: tuple[tuple[int, int, list[int]], ...]
+    """Every matching target as (target_index, score, matched_positions).
+
+    Ordered by descending score (ties by target index), so matched[0] is the
+    best hit and the one callers should highlight.
+    """
 
 
 def _char_class(c: str) -> str:
@@ -163,14 +172,36 @@ def fuzzy_match(
     return int(best_score), positions
 
 
+def fuzzy_match_targets(
+    query_lower: str,
+    search_targets: tuple[str, ...],
+    lowers: tuple[str, ...],
+    bonuses: tuple[list[int], ...],
+) -> tuple[tuple[int, int, list[int]], ...]:
+    """Score every search target and return all hits, best first.
+
+    Each hit is (target_index, score, matched_positions). Non-matching targets
+    are omitted. Ties are broken by target index so the result is deterministic
+    and the first entry is always the best match.
+    """
+    matched: list[tuple[int, int, list[int]]] = []
+    for index, (text, text_lower, bonus) in enumerate(zip(search_targets, lowers, bonuses)):
+        result = fuzzy_match(query_lower, text, text_lower, bonus)
+        if result is not None:
+            score, positions = result
+            matched.append((index, score, positions))
+    matched.sort(key=lambda entry: (-entry[1], entry[0]))
+    return tuple(matched)
+
+
 class IncrementalMatcher[T_CHOICE: BaseChoice]:
     """Holds a fixed choice list and serves fast, incremental fuzzy search as
     the user types letter by letter — call `.search()` on every keystroke."""
 
     def __init__(self, choices: list[T_CHOICE], limit: int = 20):
         self.choices: list[T_CHOICE]
-        self._lower: list[str]
-        self._bonus: list[list[int]]
+        self._lower: list[tuple[str, ...]]
+        self._bonus: list[tuple[list[int], ...]]
         self._last_query: str
         self._candidates: list[int]
         """Survivors of last search"""
@@ -182,8 +213,8 @@ class IncrementalMatcher[T_CHOICE: BaseChoice]:
     def update_choices(self, choices: list[T_CHOICE]) -> None:
         """Replace the dataset (e.g. app list changed) and reset state."""
         self.choices = choices
-        self._lower = [c.text.lower() for c in self.choices]
-        self._bonus = [compute_bonuses(c.text) for c in self.choices]
+        self._lower = [tuple(t.lower() for t in c.search_targets) for c in self.choices]
+        self._bonus = [tuple(compute_bonuses(t) for t in c.search_targets) for c in self.choices]
         self._last_query = ""
         self._candidates = list(range(len(self.choices)))
 
@@ -197,8 +228,9 @@ class IncrementalMatcher[T_CHOICE: BaseChoice]:
 
         # KEY OPTIMIZATION: if the new query extends the previous one,
         # only re-scan indexes that survived the previous (shorter) query —
-        # subsequence containment only shrinks as the query grows, so any
-        # index that already failed can never start matching again.
+        # subsequence containment only shrinks as the query grows, so a
+        # choice whose every search target failed can never start matching
+        # again.
         if self._last_query and query.startswith(self._last_query):
             pool = self._candidates
         else:
@@ -207,14 +239,14 @@ class IncrementalMatcher[T_CHOICE: BaseChoice]:
         results: list[T_CHOICE] = []
         survivors: list[int] = []
         for i in pool:
-            m = fuzzy_match(query_lower, self.choices[i].text, self._lower[i], self._bonus[i])
-            if m is not None:
-                score, positions = m
+            choice = self.choices[i]
+            matched = fuzzy_match_targets(
+                query_lower, choice.search_targets, self._lower[i], self._bonus[i]
+            )
+            if matched:
                 survivors.append(i)
-                choice = self.choices[i]
-                choice.score = score
-                choice.highlighted_indexes.clear()
-                choice.highlighted_indexes.extend(positions)
+                choice.score = matched[0][1]
+                choice.matched = matched
                 results.append(choice)
 
         self._candidates = survivors

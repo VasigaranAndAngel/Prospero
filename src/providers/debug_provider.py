@@ -40,26 +40,33 @@ class DebugProvider(BaseProvider):
 
         choices: list[DebugResult] = []
         for i in range(10):
+            text = f"Debug: Loading Icon {i}"
             choices.append(
                 DebugResult(
-                    text=f"Debug: Loading Icon {i}",
+                    text=text,
+                    search_targets=(text,),
                     icon_load_method=IconLoadMethod(LoadMethod.loading),
                 )
             )
 
         choices.append(
             DebugResult(
-                text="Debug: Loading Icon", icon_load_method=IconLoadMethod(LoadMethod.loading)
+                text="Debug: Loading Icon",
+                search_targets=("Debug: Loading Icon",),
+                icon_load_method=IconLoadMethod(LoadMethod.loading),
             )
         )
         choices.append(
             DebugResult(
-                text="Debug: Default Icon", icon_load_method=IconLoadMethod(LoadMethod.loading)
+                text="Debug: Default Icon",
+                search_targets=("Debug: Default Icon",),
+                icon_load_method=IconLoadMethod(LoadMethod.loading),
             )
         )
         choices.append(
             DebugResult(
                 text="Debug: Loading Line",
+                search_targets=("Debug: Loading Line",),
                 icon_load_method=IconLoadMethod(LoadMethod.loading),
                 loading_line=True,
             )
@@ -67,25 +74,36 @@ class DebugProvider(BaseProvider):
         choices.append(
             DebugResult(
                 text="Debug: Add Prospero Startup",
+                search_targets=("Debug: Add Prospero Startup",),
                 execute_=lambda: startup.add_task(print),
             )
         )
         choices.append(
             DebugResult(
                 text="Debug: Query Prospero Startup",
+                search_targets=("Debug: Query Prospero Startup",),
                 execute_=lambda: startup.query_task(print),
             )
         )
         choices.append(
             DebugResult(
                 text="Debug: Remove Prospero Startup",
+                search_targets=("Debug: Remove Prospero Startup",),
                 execute_=lambda: startup.remove_task(print),
             )
         )
-        choices.append(DebugResult(text="Debug: Get first snapshot", execute_=_get_first_snapshot))
         choices.append(
             DebugResult(
-                text="Debug: Compare with second snapshot", execute_=_get_and_compare_snapshot
+                text="Debug: Get first snapshot",
+                search_targets=("Debug: Get first snapshot",),
+                execute_=_get_first_snapshot,
+            )
+        )
+        choices.append(
+            DebugResult(
+                text="Debug: Compare with second snapshot",
+                search_targets=("Debug: Compare with second snapshot",),
+                execute_=_get_and_compare_snapshot,
             )
         )
 
@@ -110,7 +128,9 @@ class DebugProvider(BaseProvider):
             self._place_fmt._fmt = fmt
             res = self._place_fmt.format(fmt)
             print(f"starts with ph. {fmt=}; {res=}")
-            results.append(DebugResult(text=res, description=fmt, score=100))
+            results.append(
+                DebugResult(text=res, search_targets=(res, fmt), description=fmt, score=100)
+            )
 
         return results
 
@@ -165,9 +185,11 @@ def _prepare_provider_switch_command_choices() -> list[DebugResult]:
     choices: list[DebugResult] = []
     for p in PROVIDERS:
         for ed, func in ("enable", _enable_provider), ("disable", _disable_provider):
+            text = f"{ed.title()} Provider: " + p.__name__
             choices.append(
                 DebugResult(
-                    text=f"{ed.title()} Provider: " + p.__name__,
+                    text=text,
+                    search_targets=(text,),
                     execute_=partial(func, p.__name__),
                 )
             )

@@ -134,6 +134,7 @@ class CommandProvider(BaseProvider):
         choices = [
             CommandResult(
                 text=name,
+                search_targets=(name, command.description),
                 description=command.description,
                 result_widget_factory=command.result_widget_factory,
                 func=command,

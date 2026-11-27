@@ -77,22 +77,28 @@ class AppProvider(BaseProvider):
             #     command = f'start "" "{path_or_app_id or Path()}"'
             # else:
             #     continue
+            name = d.app_name or ""
+            description = str(d.app_id if d.type == "uwp" else d.path)
             res = AppResult(
-                text=d.app_name or "",
+                text=name,
+                search_targets=(name, description),
                 launch=d.launch,
-                description=str(d.app_id if d.type == "uwp" else d.path),
+                description=description,
                 icon_load_method=d.icon or IconLoadMethod(LoadMethod.default),
-                attributes=ResultAttributes(suggestion_request=d.app_name or ""),
+                attributes=ResultAttributes(suggestion_request=name),
             )
             choices.append(res)
 
             rlist = d.recent_files
             if rlist:
                 for r in rlist:
+                    name = (d.app_name or "") + " Recent: " + getattr(r, "name", "")
+                    description = str(getattr(r, "path", r))
                     res = AppResult(
-                        text=(d.app_name or "") + " Recent: " + getattr(r, "name", ""),
+                        text=name,
+                        search_targets=(name, description),
                         launch=r.launch,
-                        description=str(getattr(r, "path", r)),
+                        description=description,
                         icon_load_method=IconLoadMethod(
                             LoadMethod.win32api, getattr(r, "path", None)
                         ),

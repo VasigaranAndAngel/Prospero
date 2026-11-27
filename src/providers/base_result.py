@@ -32,18 +32,14 @@ class ResultAttributes:
 @dataclass(kw_only=True)
 class BaseResult(ABC):
     text: str
+    search_targets: tuple[str, ...] = ()
+    matched: tuple[tuple[int, int, tuple[int, ...]], ...] = ()
+    "tuple[tuple[matched target index, score, highlight indexes]]"
     score: int = 0
-    highlighted_indexes: list[int] = field(default_factory=list)
     description: str | None = None
     attributes: ResultAttributes = field(default_factory=ResultAttributes)
     icon_load_method: IconLoadMethod = IconLoadMethod(LoadMethod.default)
     result_widget_factory: Callable[[str, "BaseResult"], "BaseResultBoxWidget"] | None = None
-
-    def highlighted(self, open_tag: str = "**", close_tag: str = "**") -> str:
-        ih = set(self.highlighted_indexes)
-        return "".join(
-            [f"{open_tag}{c}{close_tag}" if i in ih else f"{c}" for i, c in enumerate(self.text)]
-        )
 
     @abstractmethod
     def execute(self, action: ExecutionAction) -> None:
