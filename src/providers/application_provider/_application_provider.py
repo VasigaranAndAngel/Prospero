@@ -82,6 +82,8 @@ class AppProvider(BaseProvider):
             res = AppResult(
                 text=name,
                 search_targets=(name, description),
+                text_target_index=0,
+                description_target_index=1,
                 launch=d.launch,
                 description=description,
                 icon_load_method=d.icon or IconLoadMethod(LoadMethod.default),
@@ -97,6 +99,8 @@ class AppProvider(BaseProvider):
                     res = AppResult(
                         text=name,
                         search_targets=(name, description),
+                        text_target_index=0,
+                        description_target_index=1,
                         launch=r.launch,
                         description=description,
                         icon_load_method=IconLoadMethod(

@@ -135,6 +135,8 @@ class CommandProvider(BaseProvider):
             CommandResult(
                 text=name,
                 search_targets=(name, command.description),
+                text_target_index=None if name == "Updater" else 0,
+                description_target_index=None if name == "Updater" else 1,
                 description=command.description,
                 result_widget_factory=command.result_widget_factory,
                 func=command,

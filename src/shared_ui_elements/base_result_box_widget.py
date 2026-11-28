@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from typing import override
 
 from PySide6.QtCore import QEasingCurve, QMetaObject, QPropertyAnimation, Qt, Signal
@@ -87,7 +88,7 @@ class ResultBox(BaseResultBoxWidget):
         main_lay.addLayout(txt_lay := QVBoxLayout())
         txt_lay.setContentsMargins(0, 0, 0, 0)
         txt_lay.setSpacing(0)
-        txt_lay.addWidget(name_label := QLabel(text, self), alignment=Qt.AlignmentFlag.AlignVCenter)
+        txt_lay.addWidget(name_label := QLabel("", self), alignment=Qt.AlignmentFlag.AlignVCenter)
         txt_lay.addWidget(info_label := QLabel("", self), alignment=Qt.AlignmentFlag.AlignTop)
         info_label.hide()
 
@@ -110,6 +111,7 @@ class ResultBox(BaseResultBoxWidget):
         pal.setColor(QPalette.ColorRole.ButtonText, col)
         info_label.setPalette(pal)
 
+        self.set_name(text)
         self.set_description(self.description)
 
         _ = self.setProperty("_bg_color", QColor("transparent"))
@@ -122,10 +124,23 @@ class ResultBox(BaseResultBoxWidget):
         "Will update everything according to result. Useful if the result is updated."
         if self._icon.load_method() != self.result.icon_load_method:
             self._icon.update_load_method(self.result.icon_load_method)
-        if self._name_widget.text() != self.result.text:
-            self._name_widget.setText(self.result.text)
-        if self._description_widget.text() != self.result.description:
-            self.set_description(self.result.description)
+        self.set_name(self.result.text)
+        self.set_description(self.result.description)
+
+    @staticmethod
+    def _apply_higlights(txt: str, higlight_indexes: Sequence[int], highlight_color: QColor) -> str:
+        final = ""
+        higlighted = False
+        for i, c in enumerate(txt):
+            if i in higlight_indexes and not higlighted:
+                final += f'<font color="{highlight_color.name(QColor.NameFormat.HexRgb)}">'
+                higlighted = True
+            elif i not in higlight_indexes and higlighted:
+                final += "</font>"
+                higlighted = False
+            final += c
+
+        return final
 
     @override
     def update_result(self, new_result: "BaseResult") -> None:
@@ -147,10 +162,20 @@ class ResultBox(BaseResultBoxWidget):
             self._description_widget.setText("")
             self._description_widget.hide()
         else:
+            r = self.result
+            if r.description_target_index is not None:
+                desc = self._apply_higlights(
+                    desc, r.matched.get(r.description_target_index, (0, []))[1], QColor(30, 144, 255)
+                )
             self._description_widget.setText(desc)
             self._description_widget.show()
 
     def set_name(self, name: str) -> None:
+        r = self.result
+        if r.text_target_index is not None:
+            name = self._apply_higlights(
+                name, r.matched.get(r.text_target_index, (0, []))[1], QColor(30, 144, 255)
+            )
         self._name_widget.setText(name)
 
     @override

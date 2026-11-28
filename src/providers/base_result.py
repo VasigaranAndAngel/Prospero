@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from enum import Enum, auto
 from typing import TYPE_CHECKING, override
@@ -33,11 +33,15 @@ class ResultAttributes:
 class BaseResult(ABC):
     text: str
     search_targets: tuple[str, ...] = ()
-    matched: tuple[tuple[int, int, tuple[int, ...]], ...] = ()
+    matched: dict[int, tuple[int, Sequence[int]]] = field(default_factory=dict)
     "tuple[tuple[matched target index, score, highlight indexes]]"
     score: int = 0
     description: str | None = None
     attributes: ResultAttributes = field(default_factory=ResultAttributes)
+    text_target_index: int | None = None
+    "Index of the text in search_targets if it is added."
+    description_target_index: int | None = None
+    "Index of the description in search_targets if it is added."
     icon_load_method: IconLoadMethod = IconLoadMethod(LoadMethod.default)
     result_widget_factory: Callable[[str, "BaseResult"], "BaseResultBoxWidget"] | None = None
 

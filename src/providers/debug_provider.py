@@ -45,6 +45,7 @@ class DebugProvider(BaseProvider):
                 DebugResult(
                     text=text,
                     search_targets=(text,),
+                    text_target_index=0,
                     icon_load_method=IconLoadMethod(LoadMethod.loading),
                 )
             )
@@ -53,6 +54,7 @@ class DebugProvider(BaseProvider):
             DebugResult(
                 text="Debug: Loading Icon",
                 search_targets=("Debug: Loading Icon",),
+                text_target_index=0,
                 icon_load_method=IconLoadMethod(LoadMethod.loading),
             )
         )
@@ -60,6 +62,7 @@ class DebugProvider(BaseProvider):
             DebugResult(
                 text="Debug: Default Icon",
                 search_targets=("Debug: Default Icon",),
+                text_target_index=0,
                 icon_load_method=IconLoadMethod(LoadMethod.loading),
             )
         )
@@ -67,6 +70,7 @@ class DebugProvider(BaseProvider):
             DebugResult(
                 text="Debug: Loading Line",
                 search_targets=("Debug: Loading Line",),
+                text_target_index=0,
                 icon_load_method=IconLoadMethod(LoadMethod.loading),
                 loading_line=True,
             )
@@ -75,6 +79,7 @@ class DebugProvider(BaseProvider):
             DebugResult(
                 text="Debug: Add Prospero Startup",
                 search_targets=("Debug: Add Prospero Startup",),
+                text_target_index=0,
                 execute_=lambda: startup.add_task(print),
             )
         )
@@ -82,6 +87,7 @@ class DebugProvider(BaseProvider):
             DebugResult(
                 text="Debug: Query Prospero Startup",
                 search_targets=("Debug: Query Prospero Startup",),
+                text_target_index=0,
                 execute_=lambda: startup.query_task(print),
             )
         )
@@ -89,6 +95,7 @@ class DebugProvider(BaseProvider):
             DebugResult(
                 text="Debug: Remove Prospero Startup",
                 search_targets=("Debug: Remove Prospero Startup",),
+                text_target_index=0,
                 execute_=lambda: startup.remove_task(print),
             )
         )
@@ -96,6 +103,7 @@ class DebugProvider(BaseProvider):
             DebugResult(
                 text="Debug: Get first snapshot",
                 search_targets=("Debug: Get first snapshot",),
+                text_target_index=0,
                 execute_=_get_first_snapshot,
             )
         )
@@ -103,6 +111,7 @@ class DebugProvider(BaseProvider):
             DebugResult(
                 text="Debug: Compare with second snapshot",
                 search_targets=("Debug: Compare with second snapshot",),
+                text_target_index=0,
                 execute_=_get_and_compare_snapshot,
             )
         )
@@ -190,6 +199,7 @@ def _prepare_provider_switch_command_choices() -> list[DebugResult]:
                 DebugResult(
                     text=text,
                     search_targets=(text,),
+                    text_target_index=0,
                     execute_=partial(func, p.__name__),
                 )
             )
