@@ -2,6 +2,36 @@
 
 <!-- version list -->
 
+## v0.2.1-alpha.3 (2026-12-08)
+
+### Bug Fixes
+
+- Some apps crashes in linux because of dirty environment
+  ([`3be372d`](https://github.com/VasigaranAndAngel/Prospero/commit/3be372d082cccdb296663d45baa1f921c7acf2a2))
+
+- Suggestion text offset it query box
+  ([`29b8fd9`](https://github.com/VasigaranAndAngel/Prospero/commit/29b8fd976a23dc75a122971a0cb4399545cc72e0))
+
+### Features
+
+- Added hidden argument to start application with no window (to use in startup)
+  ([`51391b9`](https://github.com/VasigaranAndAngel/Prospero/commit/51391b93aa7e081db27d66ec4db18fbb94dd1b32))
+
+- Fuzzy finder select choices from multiple search targets
+  ([`b96677b`](https://github.com/VasigaranAndAngel/Prospero/commit/b96677bef82e65af16a1db09632e1ed5239903ca))
+
+- Get description of apps and set them as result description
+  ([`e2f3139`](https://github.com/VasigaranAndAngel/Prospero/commit/e2f313951634e1350ed4f459dc67808bc17fa7fe))
+
+- Matched character or result is highlighted
+  ([`b8c7d0d`](https://github.com/VasigaranAndAngel/Prospero/commit/b8c7d0d7312bea65201eba82ffaf97f8d5939824))
+
+### Testing
+
+- Remove unwanted nl_calculator performance output tests
+  ([`3ac3ed8`](https://github.com/VasigaranAndAngel/Prospero/commit/3ac3ed8aafebc43a7d62a94a9b9eb000266de630))
+
+
 ## v0.2.1-alpha.2 (2026-11-23)
 
 ### Bug Fixes
