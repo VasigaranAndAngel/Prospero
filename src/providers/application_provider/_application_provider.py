@@ -58,34 +58,19 @@ class AppProvider(BaseProvider):
 
         choices: list[AppResult] = []
         for d in details:
-            # if getattr(d, "launch", None) is not None:
-            #     launch = d.launch
-            #     path_or_app_id = d.path
-            #     if launch.shell and isinstance(launch.args, str):
-            #         command: str | Sequence[str] = launch.args
-            #     elif isinstance(launch.args, (list, tuple)):
-            #         command = list(launch.args)
-            #     elif isinstance(launch.args, str):
-            #         command = launch.args
-            #     else:
-            #         continue
-            # elif d.type == "uwp":
-            #     path_or_app_id = d.app_id
-            #     command = f"start shell:appsFolder\\{path_or_app_id or ''}"
-            # elif d.type == "desktop":
-            #     path_or_app_id = d.path
-            #     command = f'start "" "{path_or_app_id or Path()}"'
-            # else:
-            #     continue
             name = d.app_name or ""
-            description = str(d.app_id if d.type == "uwp" else d.path)
+            search_targets: tuple[str, ...] = (name,)
+            if d.description:
+                # if d.description is available, set that as description (index 1)
+                search_targets += (d.description,)
+            search_targets += (str(d.app_id if d.type == "uwp" else d.path),)
             res = AppResult(
                 text=name,
-                search_targets=(name, description),
+                search_targets=search_targets,
                 text_target_index=0,
                 description_target_index=1,
                 launch=d.launch,
-                description=description,
+                description=search_targets[1],
                 icon_load_method=d.icon or IconLoadMethod(LoadMethod.default),
                 attributes=ResultAttributes(suggestion_request=name),
             )
@@ -95,14 +80,18 @@ class AppProvider(BaseProvider):
             if rlist:
                 for r in rlist:
                     name = (d.app_name or "") + " Recent: " + getattr(r, "name", "")
-                    description = str(getattr(r, "path", r))
+                    search_targets: tuple[str, ...] = (name,)
+                    if d.description:
+                        # if d.description is available, set that as description (index 1)
+                        search_targets += (d.description,)
+                    search_targets += (str(d.app_id if d.type == "uwp" else d.path),)
                     res = AppResult(
                         text=name,
-                        search_targets=(name, description),
+                        search_targets=search_targets,
                         text_target_index=0,
                         description_target_index=1,
                         launch=r.launch,
-                        description=description,
+                        description=search_targets[1],
                         icon_load_method=IconLoadMethod(
                             LoadMethod.win32api, getattr(r, "path", None)
                         ),

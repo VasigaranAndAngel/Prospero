@@ -13,6 +13,7 @@ import os
 import re
 import shlex
 from pathlib import Path
+from typing import TypeVar
 
 from data_objects import IconLoadMethod, LoadMethod
 
@@ -28,6 +29,7 @@ _ICON_EXTENSIONS = (".png", ".svg", ".xpm")
 _FIELD_CODE_RE = re.compile(r"%[a-zA-Z]")
 _ALLOWED_TYPES = {"Application", "Link"}
 
+T = TypeVar("T")
 
 def _data_home() -> Path:
     return Path(os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local" / "share"))
@@ -71,7 +73,7 @@ def _read_entry(path: Path) -> configparser.SectionProxy | None:
     return parser["Desktop Entry"]
 
 
-def _get(entry: configparser.SectionProxy, key: str, default: str = "") -> str:
+def _get(entry: configparser.SectionProxy, key: str, default: str | T = "") -> str | T:
     """Case-insensitive lookup of a non-empty value."""
     for k, value in entry.items():
         if k.lower() == key.lower():
@@ -125,12 +127,14 @@ def build_app_list() -> list[AppDetail]:
         launch = Launch(["setsid", "-f", "systemd-run", "--user", "--scope", "--", *argv])
 
         name = _get(entry, "Name") or path.stem
+        comment = _get(entry, "Comment", default=None)
         icon_name = _get(entry, "Icon")
         icon = IconLoadMethod(LoadMethod.linux_find, linux_find=icon_name)
 
         details.append(
             AppDetail(
                 app_name=name,
+                description=comment,
                 type="desktop",
                 path=path,
                 icon=icon,

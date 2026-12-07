@@ -64,6 +64,7 @@ class AppDetail:
     launch: Launch
     app_name: str
     app_id: str | None = None
+    description: str | None = None
     type: Literal["uwp", "desktop", "unknown"] = "unknown"
     path: Path | None = None
     icon: IconLoadMethod | None = None
